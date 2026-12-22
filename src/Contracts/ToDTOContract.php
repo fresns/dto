@@ -11,7 +11,7 @@ namespace Fresns\DTO\Contracts;
 use Fresns\DTO\DTO;
 
 /**
- * Interface ToDTOConTract.
+ * Interface ToDTOContract.
  */
 interface ToDTOContract
 {

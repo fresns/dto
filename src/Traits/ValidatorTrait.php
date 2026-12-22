@@ -8,6 +8,7 @@
 
 namespace Fresns\DTO\Traits;
 
+use Fresns\DTO\Exceptions\ResponseException;
 use Illuminate\Contracts\Container\Container;
 
 trait ValidatorTrait
@@ -50,7 +51,8 @@ trait ValidatorTrait
         $validator = $this->getValidator()->make($origin, $this->rules());
 
         if ($validator->fails()) {
-            $this->failure($validator->errors()->first());
+            // Always interrupt, otherwise invalid data would be used in non-JSON requests, commands and queues
+            throw new ResponseException($validator->errors()->first(), 10000);
         }
     }
 

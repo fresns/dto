@@ -6,7 +6,9 @@
  * Released under the Apache-2.0 License.
  */
 
-if (! function_exists('validator')) {
+// Laravel ships its own validator() helper. Composer may load this file first,
+// so make sure it is never replaced in a Laravel application.
+if (! function_exists('validator') && ! class_exists(\Illuminate\Foundation\Application::class)) {
     /**
      * Create a new Validator instance.
      *

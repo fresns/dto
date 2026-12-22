@@ -32,7 +32,7 @@ class DTOTest extends TestCase
 
         $this->app->make(Filesystem::class)->deleteDirectory(app_path('DTO'), true);
 
-        $this->assertFileNotExists($filepath);
+        $this->assertFileDoesNotExist($filepath);
     }
 
     public function testCreateNewDTOFileWithPath()
@@ -43,10 +43,24 @@ class DTOTest extends TestCase
         ]);
 
         $this->assertFileExists($filepath = base_path('Domain/DTO/TestDTO.php'));
+        $this->assertStringContainsString('namespace Domain\DTO;', file_get_contents($filepath));
 
         $this->app->make(Filesystem::class)->deleteDirectory(base_path('Domain'), true);
 
-        $this->assertFileNotExists($filepath);
+        $this->assertFileDoesNotExist($filepath);
+    }
+
+    public function testCreateNewDTOFileWithPathInAppDirectory()
+    {
+        $this->artisan('make:dto', [
+            'name' => 'TestDTO',
+            '--path' => '/app/Fresns/Panel',
+        ]);
+
+        $this->assertFileExists($filepath = app_path('Fresns/Panel/TestDTO.php'));
+        $this->assertStringContainsString('namespace App\Fresns\Panel;', file_get_contents($filepath));
+
+        $this->app->make(Filesystem::class)->deleteDirectory(app_path('Fresns'));
     }
 
     public function testBaseDTO()
@@ -74,6 +88,33 @@ class DTOTest extends TestCase
         $dto = new BaseDTO();
     }
 
+    public function testValidationFailureAlwaysInterrupts()
+    {
+        foreach (['text/html', 'application/json'] as $accept) {
+            request()->headers->set('Accept', $accept);
+
+            try {
+                new BaseDTO(['test' => 'hello']);
+                $this->fail("Invalid data was accepted, Accept: {$accept}");
+            } catch (ResponseException $e) {
+                $this->assertSame(10000, $e->getCode());
+                $this->assertSame(10000, $e->render()->getData(true)['code']);
+            }
+        }
+    }
+
+    public function testRequestInputIsOnlyUsedWithoutData()
+    {
+        request()->merge(['name' => 'from request']);
+
+        $this->assertSame('from request', (new UserDTO())->name);
+        $this->assertSame('from request', UserDTO::make()->name);
+
+        $this->expectException(ResponseException::class);
+
+        new UserDTO([]);
+    }
+
     public function testGetNull()
     {
         $baseDTO = new BaseDTO([
@@ -93,7 +134,10 @@ class DTOTest extends TestCase
             'user' => ['name' => 'test'],
         ]);
 
-        $this->assertIsArray($baseDTO->toArray());
+        $this->assertSame([
+            'test' => 'hellp',
+            'user' => ['name' => 'test'],
+        ], $baseDTO->toArray());
     }
 }
 
@@ -124,7 +168,7 @@ class BaseDTO extends DTO
 /**
  * Class UserDTO.
  *
- * @property int $user_d
+ * @property string $name
  */
 class UserDTO extends DTO
 {

@@ -26,19 +26,22 @@ abstract class DTO implements Arrayable
     /**
      * DTO constructor.
      *
+     * When no data is passed at all, the input of the current request is used.
+     *
      * @param  bool  $verify
      *
      * @throws \Throwable
      */
     public function __construct(array $data = [], $verify = true)
     {
-        $this->setOriginData($data);
+        func_num_args() === 0 ? $this->setOriginData() : $this->setOriginData($data);
+
         $this->bootstrap($verify);
     }
 
     public static function make(array $data = [], $verify = true)
     {
-        return new static($data, $verify);
+        return func_num_args() === 0 ? new static() : new static($data, $verify);
     }
 
     /**
@@ -56,7 +59,9 @@ abstract class DTO implements Arrayable
 
     public function toArray(): array
     {
-        return $this->payload;
+        return array_map(function ($value) {
+            return $value instanceof self ? $value->toArray() : $value;
+        }, $this->payload);
     }
 
     public function getOrigin(): array
@@ -75,7 +80,8 @@ abstract class DTO implements Arrayable
 
     public function setOriginData(array $data = []): void
     {
-        if (! $data && function_exists('request')) {
+        // An explicitly passed empty array must not be replaced by the request input
+        if (func_num_args() === 0 && function_exists('request')) {
             $data = request()->all();
         }
 
